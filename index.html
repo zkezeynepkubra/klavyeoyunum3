@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="tr" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Klavye Ustası</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Nunito', sans-serif; }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(255, 200, 0, 0.5); }
+      50% { box-shadow: 0 0 40px rgba(255, 200, 0, 0.8); }
+    }
+    
+    @keyframes bounce-in {
+      0% { transform: scale(0); opacity: 0; }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    @keyframes fall {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(calc(100% + 100px)); }
+    }
+    
+    @keyframes sparkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.5); }
+    }
+    
+    @keyframes confetti-fall {
+      0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100%) rotate(720deg); opacity: 0; }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    
+    @keyframes slide-up {
+      0% { transform: translateY(30px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    
+    .float-animation { animation: float 3s ease-in-out infinite; }
+    .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    .bounce-in { animation: bounce-in 0.5s ease-out forwards; }
+    .shake { animation: shake 0.3s ease-in-out; }
+    .slide-up { animation: slide-up 0.4s ease-out forwards; }
+    
+    .falling-letter {
+      animation: fall linear forwards;
+      position: absolute;
+    }
+    
+    .confetti {
+      position: fixed;
+      animation: confetti-fall 3s linear forwards;
+      pointer-events: none;
+      z-index: 100;
+    }
+    
+    .sparkle {
+      animation: sparkle 0.5s ease-in-out;
+    }
+    
+    .game-bg {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    }
+    
+    .card-glass {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+    
+    .star-gold { color: #ffc107; text-shadow: 0 0 10px rgba(255, 193, 7, 0.5); }
+    
+    .progress-bar {
+      background: linear-gradient(90deg, #00d9ff, #00ff88);
+      transition: width 0.3s ease;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #ff6b6b, #feca57);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+    }
+    
+    .btn-section {
+      transition: all 0.3s ease;
+    }
+    
+    .btn-section:hover:not(:disabled) {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+    }
+    
+    .letter-bubble {
+      background: linear-gradient(135deg, #fff, #f0f0f0);
+      border: 4px solid;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    
+    .word-display {
+      letter-spacing: 0.1em;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .input-highlight {
+      caret-color: #ff6b6b;
+    }
+    
+    .error-char { 
+      color: #ef4444; 
+      background: rgba(239, 68, 68, 0.2);
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+    
+    .correct-char { 
+      color: #22c55e; 
+    }
+    
+    .game-area {
+      min-height: 400px;
+      position: relative;
+      overflow: hidden;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full overflow-auto game-bg">
+  <div id="app" class="min-h-full p-4 md:p-8">
+   <!-- Ana Menü -->
+   <div id="main-menu" class="max-w-4xl mx-auto">
+    <div class="text-center mb-8">
+     <h1 id="game-title" class="text-4xl md:text-6xl font-black text-white mb-4 float-animation drop-shadow-lg">🎮 Klavye Ustası 🎮</h1>
+     <p id="welcome-text" class="text-xl md:text-2xl text-white/90">Hoş geldin! Klavye öğrenmeye hazır mısın?</p>
+    </div><!-- Oyuncu Bilgisi -->
+    <div id="player-section" class="card-glass rounded-3xl p-6 mb-8 shadow-2xl">
+     <div id="player-form" class="text-center">
+      <label class="block text-2xl font-bold text-purple-700 mb-4">👤 Adını Yaz</label> <input type="text" id="player-name-input" class="w-full max-w-md px-6 py-4 text-2xl text-center border-4 border-purple-300 rounded-2xl focus:border-purple-500 focus:outline-none" placeholder="Adın ne?" maxlength="20"> <button id="start-btn" class="btn-primary mt-6 px-12 py-4 text-2xl font-bold text-white rounded-full shadow-lg"> 🚀 Başla! </button>
+     </div>
+     <div id="player-info" class="hidden">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+       <div class="flex items-center gap-4">
+        <span class="text-4xl">👤</span> <span id="player-display" class="text-2xl font-bold text-purple-700"></span>
+       </div>
+       <div class="flex items-center gap-2">
+        <span class="text-3xl star-gold">⭐</span> <span id="total-stars" class="text-3xl font-black text-yellow-500">0</span>
+       </div>
+      </div>
+     </div>
+    </div><!-- Bölümler -->
+    <div id="sections-grid" class="grid md:grid-cols-3 gap-6 hidden">
+     <!-- Bölüm 1: Harf Avı --> <button id="section1-btn" class="btn-section card-glass rounded-3xl p-6 text-left shadow-xl border-4 border-transparent hover:border-red-400">
+      <div class="text-5xl mb-4">
+       🎯
+      </div><h2 class="text-2xl font-black text-red-500 mb-2">HARF AVI</h2><p class="text-gray-600 mb-4">Düşen harfleri yakala!</p>
+      <div class="flex items-center gap-2">
+       <div class="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden">
+        <div id="section1-progress" class="progress-bar h-full" style="width: 0%"></div>
+       </div><span id="section1-stage" class="text-sm font-bold text-gray-500">0/10</span>
+      </div></button> <!-- Bölüm 2: Bilişim Kelimeleri --> <button id="section2-btn" class="btn-section card-glass rounded-3xl p-6 text-left shadow-xl border-4 border-transparent hover:border-blue-400" disabled>
+      <div class="text-5xl mb-4">
+       💻
+      </div><h2 class="text-2xl font-black text-blue-500 mb-2">BİLİŞİM KELİMELERİ</h2><p class="text-gray-600 mb-4">Kelimeleri doğru yaz!</p>
+      <div class="flex items-center gap-2">
+       <div class="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden">
+        <div id="section2-progress" class="progress-bar h-full" style="width: 0%"></div>
+       </div><span id="section2-stage" class="text-sm font-bold text-gray-500">0/10</span>
+      </div>
+      <div id="section2-lock" class="text-center mt-2 text-orange-500 font-bold">
+       🔒 Bölüm 1'i bitir
+      </div></button> <!-- Bölüm 3: Hata Düzeltme --> <button id="section3-btn" class="btn-section card-glass rounded-3xl p-6 text-left shadow-xl border-4 border-transparent hover:border-green-400" disabled>
+      <div class="text-5xl mb-4">
+       ✏️
+      </div><h2 class="text-2xl font-black text-green-500 mb-2">HATA DÜZELTME</h2><p class="text-gray-600 mb-4">Yanlışları düzelt!</p>
+      <div class="flex items-center gap-2">
+       <div class="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden">
+        <div id="section3-progress" class="progress-bar h-full" style="width: 0%"></div>
+       </div><span id="section3-stage" class="text-sm font-bold text-gray-500">0/10</span>
+      </div>
+      <div id="section3-lock" class="text-center mt-2 text-orange-500 font-bold">
+       🔒 Bölüm 2'yi bitir
+      </div></button>
+    </div>
+   </div><!-- Oyun Alanı -->
+   <div id="game-screen" class="max-w-4xl mx-auto hidden">
+    <div class="card-glass rounded-3xl p-6 shadow-2xl">
+     <!-- Üst Bilgi -->
+     <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <button id="back-btn" class="bg-gray-200 hover:bg-gray-300 px-6 py-3 rounded-full font-bold text-gray-700 transition"> ← Geri </button>
+      <div class="flex items-center gap-6">
+       <div class="text-center">
+        <div class="text-sm text-gray-500">
+         Aşama
+        </div>
+        <div id="current-stage" class="text-2xl font-black text-purple-600">
+         1/10
+        </div>
+       </div>
+       <div class="text-center">
+        <div class="text-sm text-gray-500">
+         Puan
+        </div>
+        <div id="current-score" class="text-2xl font-black text-green-500">
+         0
+        </div>
+       </div>
+       <div class="text-center">
+        <div class="text-sm text-gray-500">
+         Yıldız
+        </div>
+        <div id="current-stars" class="text-2xl font-black star-gold">
+         ⭐ 0
+        </div>
+       </div>
+      </div>
+     </div><!-- Bölüm Başlığı -->
+     <div id="section-header" class="text-center mb-6">
+      <h2 id="section-title" class="text-3xl font-black text-purple-700"></h2>
+      <p id="section-desc" class="text-lg text-gray-600"></p>
+     </div><!-- Oyun Alanı -->
+     <div id="game-area" class="game-area bg-gradient-to-b from-indigo-100 to-purple-100 rounded-2xl relative">
+      <!-- Bölüm 1: Harf Avı -->
+      <div id="letter-hunt-area" class="absolute inset-0 hidden"></div><!-- Bölüm 2: Kelime Yazma -->
+      <div id="word-typing-area" class="absolute inset-0 flex flex-col items-center justify-center p-8 hidden">
+       <div id="target-word" class="text-5xl md:text-7xl font-black word-display text-purple-700 mb-8"></div><input type="text" id="word-input" class="w-full max-w-lg px-8 py-6 text-3xl text-center border-4 border-purple-300 rounded-2xl focus:border-purple-500 focus:outline-none input-highlight" placeholder="Kelimeyi yaz..." autocomplete="off" autocapitalize="off">
+       <div id="word-feedback" class="mt-6 text-2xl font-bold"></div>
+      </div><!-- Bölüm 3: Hata Düzeltme -->
+      <div id="error-fix-area" class="absolute inset-0 flex flex-col items-center justify-center p-8 hidden">
+       <div class="text-lg text-gray-500 mb-4">
+        Yanlış yazılmış kelime:
+       </div>
+       <div id="wrong-word" class="text-4xl md:text-6xl font-black mb-4 text-red-500"></div>
+       <div class="text-lg text-gray-500 mb-4">
+        Doğru hali:
+       </div>
+       <div id="correct-hint" class="text-2xl md:text-3xl font-bold text-green-500 mb-8"></div><input type="text" id="fix-input" class="w-full max-w-lg px-8 py-6 text-3xl text-center border-4 border-green-300 rounded-2xl focus:border-green-500 focus:outline-none input-highlight" placeholder="Doğrusunu yaz..." autocomplete="off" autocapitalize="off">
+       <div id="fix-feedback" class="mt-6 text-2xl font-bold"></div>
+      </div>
+     </div><!-- Alt Bilgi -->
+     <div id="game-hint" class="text-center mt-6 text-lg text-gray-500"></div>
+    </div>
+   </div><!-- Kutlama Ekranı -->
+   <div id="celebration-screen" class="fixed inset-0 flex items-center justify-center bg-black/50 hidden z-50">
+    <div class="card-glass rounded-3xl p-12 text-center max-w-lg mx-4 bounce-in">
+     <div id="celebration-emoji" class="text-8xl mb-6">
+      🎉
+     </div>
+     <h2 id="celebration-title" class="text-4xl font-black text-purple-700 mb-4">Tebrikler!</h2>
+     <p id="celebration-text" class="text-xl text-gray-600 mb-6"></p>
+     <div id="celebration-stars" class="text-5xl star-gold mb-6">
+      ⭐⭐⭐
+     </div><button id="celebration-btn" class="btn-primary px-12 py-4 text-2xl font-bold text-white rounded-full shadow-lg"> Devam Et </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Varsayılan konfigürasyon
+    const defaultConfig = {
+      game_title: 'Klavye Ustası',
+      welcome_message: 'Hoş geldin! Klavye öğrenmeye hazır mısın?',
+      primary_color: '#667eea',
+      secondary_color: '#764ba2',
+      accent_color: '#ffc107',
+      text_color: '#4c1d95',
+      bg_color: '#f5f3ff',
+      font_family: 'Nunito',
+      font_size: 16
+    };
+
+    // Oyun verileri
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÇĞİÖŞÜ'.split('');
+    const WORDS = ['fare', 'mouse', 'klavye', 'ekran', 'bilgisayar', 'kodlama', 'robot', 'doğru', 'yanlış', 'algoritma'];
+    const PHRASES = [
+      { wrong: 'akılı robot', correct: 'akıllı robot' },
+      { wrong: 'hzlı bilgisayar', correct: 'hızlı bilgisayar' },
+      { wrong: 'doru algoritma', correct: 'doğru algoritma' },
+      { wrong: 'kodlma dersi', correct: 'kodlama dersi' },
+      { wrong: 'bligisayar ekranı', correct: 'bilgisayar ekranı' },
+      { wrong: 'farr ve klavye', correct: 'fare ve klavye' },
+      { wrong: 'robbot programlama', correct: 'robot programlama' },
+      { wrong: 'yanlş kod', correct: 'yanlış kod' },
+      { wrong: 'ekrn görüntüsü', correct: 'ekran görüntüsü' },
+      { wrong: 'algortma tasarımı', correct: 'algoritma tasarımı' }
+    ];
+
+    // Oyun durumu
+    let gameState = {
+      playerName: '',
+      totalStars: 0,
+      section1Progress: 0,
+      section2Progress: 0,
+      section3Progress: 0,
+      highScore: 0,
+      currentSection: 0,
+      currentStage: 0,
+      score: 0,
+      starsEarned: 0,
+      gameActive: false,
+      fallingLetters: [],
+      animationFrame: null,
+      currentWord: '',
+      currentPhrase: null,
+      savedRecord: null
+    };
+
+    // DOM elementleri
+    const elements = {
+      mainMenu: document.getElementById('main-menu'),
+      gameScreen: document.getElementById('game-screen'),
+      celebrationScreen: document.getElementById('celebration-screen'),
+      playerForm: document.getElementById('player-form'),
+      playerInfo: document.getElementById('player-info'),
+      playerNameInput: document.getElementById('player-name-input'),
+      playerDisplay: document.getElementById('player-display'),
+      totalStars: document.getElementById('total-stars'),
+      sectionsGrid: document.getElementById('sections-grid'),
+      section1Btn: document.getElementById('section1-btn'),
+      section2Btn: document.getElementById('section2-btn'),
+      section3Btn: document.getElementById('section3-btn'),
+      section1Progress: document.getElementById('section1-progress'),
+      section2Progress: document.getElementById('section2-progress'),
+      section3Progress: document.getElementById('section3-progress'),
+      section1Stage: document.getElementById('section1-stage'),
+      section2Stage: document.getElementById('section2-stage'),
+      section3Stage: document.getElementById('section3-stage'),
+      section2Lock: document.getElementById('section2-lock'),
+      section3Lock: document.getElementById('section3-lock'),
+      currentStage: document.getElementById('current-stage'),
+      currentScore: document.getElementById('current-score'),
+      currentStars: document.getElementById('current-stars'),
+      sectionTitle: document.getElementById('section-title'),
+      sectionDesc: document.getElementById('section-desc'),
+      gameArea: document.getElementById('game-area'),
+      letterHuntArea: document.getElementById('letter-hunt-area'),
+      wordTypingArea: document.getElementById('word-typing-area'),
+      errorFixArea: document.getElementById('error-fix-area'),
+      targetWord: document.getElementById('target-word'),
+      wordInput: document.getElementById('word-input'),
+      wordFeedback: document.getElementById('word-feedback'),
+      wrongWord: document.getElementById('wrong-word'),
+      correctHint: document.getElementById('correct-hint'),
+      fixInput: document.getElementById('fix-input'),
+      fixFeedback: document.getElementById('fix-feedback'),
+      gameHint: document.getElementById('game-hint'),
+      backBtn: document.getElementById('back-btn'),
+      startBtn: document.getElementById('start-btn'),
+      celebrationTitle: document.getElementById('celebration-title'),
+      celebrationText: document.getElementById('celebration-text'),
+      celebrationStars: document.getElementById('celebration-stars'),
+      celebrationBtn: document.getElementById('celebration-btn'),
+      celebrationEmoji: document.getElementById('celebration-emoji'),
+      gameTitle: document.getElementById('game-title'),
+      welcomeText: document.getElementById('welcome-text')
+    };
+
+    // Data SDK handler
+    const dataHandler = {
+      onDataChanged(data) {
+        if (data.length > 0) {
+          const record = data[0];
+          gameState.savedRecord = record;
+          gameState.playerName = record.player_name || '';
+          gameState.totalStars = record.total_stars || 0;
+          gameState.section1Progress = record.section1_progress || 0;
+          gameState.section2Progress = record.section2_progress || 0;
+          gameState.section3Progress = record.section3_progress || 0;
+          gameState.highScore = record.high_score || 0;
+          
+          if (gameState.playerName) {
+            showPlayerInfo();
+          }
+          updateUI();
+        }
+      }
+    };
+
+    // Oyuncu bilgisini göster
+    function showPlayerInfo() {
+      elements.playerForm.classList.add('hidden');
+      elements.playerInfo.classList.remove('hidden');
+      elements.sectionsGrid.classList.remove('hidden');
+      elements.playerDisplay.textContent = gameState.playerName;
+      elements.totalStars.textContent = gameState.totalStars;
+    }
+
+    // UI güncelle
+    function updateUI() {
+      elements.totalStars.textContent = gameState.totalStars;
+      
+      // Bölüm 1 progress
+      const s1Progress = (gameState.section1Progress / 10) * 100;
+      elements.section1Progress.style.width = s1Progress + '%';
+      elements.section1Stage.textContent = gameState.section1Progress + '/10';
+      
+      // Bölüm 2 progress ve kilit
+      const s2Progress = (gameState.section2Progress / 10) * 100;
+      elements.section2Progress.style.width = s2Progress + '%';
+      elements.section2Stage.textContent = gameState.section2Progress + '/10';
+      
+      if (gameState.section1Progress >= 10) {
+        elements.section2Btn.disabled = false;
+        elements.section2Lock.classList.add('hidden');
+      } else {
+        elements.section2Btn.disabled = true;
+        elements.section2Lock.classList.remove('hidden');
+      }
+      
+      // Bölüm 3 progress ve kilit
+      const s3Progress = (gameState.section3Progress / 10) * 100;
+      elements.section3Progress.style.width = s3Progress + '%';
+      elements.section3Stage.textContent = gameState.section3Progress + '/10';
+      
+      if (gameState.section2Progress >= 10) {
+        elements.section3Btn.disabled = false;
+        elements.section3Lock.classList.add('hidden');
+      } else {
+        elements.section3Btn.disabled = true;
+        elements.section3Lock.classList.remove('hidden');
+      }
+    }
+
+    // Veri kaydet
+    async function saveProgress() {
+      const data = {
+        player_name: gameState.playerName,
+        total_stars: gameState.totalStars,
+        section1_progress: gameState.section1Progress,
+        section2_progress: gameState.section2Progress,
+        section3_progress: gameState.section3Progress,
+        high_score: gameState.highScore,
+        created_at: new Date().toISOString()
+      };
+      
+      if (gameState.savedRecord) {
+        const result = await window.dataSdk.update({ ...gameState.savedRecord, ...data });
+        if (!result.isOk) {
+          console.error('Kaydetme hatası');
+        }
+      } else {
+        const result = await window.dataSdk.create(data);
+        if (!result.isOk) {
+          console.error('Oluşturma hatası');
+        }
+      }
+    }
+
+    // Oyunu başlat butonu
+    elements.startBtn.addEventListener('click', async () => {
+      const name = elements.playerNameInput.value.trim();
+      if (name.length < 2) {
+        elements.playerNameInput.classList.add('shake');
+        setTimeout(() => elements.playerNameInput.classList.remove('shake'), 300);
+        return;
+      }
+      
+      gameState.playerName = name;
+      showPlayerInfo();
+      await saveProgress();
+    });
+
+    // Bölüm butonları
+    elements.section1Btn.addEventListener('click', () => startSection(1));
+    elements.section2Btn.addEventListener('click', () => startSection(2));
+    elements.section3Btn.addEventListener('click', () => startSection(3));
+    elements.backBtn.addEventListener('click', exitGame);
+
+    // Bölüm başlat
+    function startSection(section) {
+      gameState.currentSection = section;
+      gameState.score = 0;
+      gameState.starsEarned = 0;
+      
+      let progress = 0;
+      if (section === 1) progress = gameState.section1Progress;
+      else if (section === 2) progress = gameState.section2Progress;
+      else if (section === 3) progress = gameState.section3Progress;
+      
+      gameState.currentStage = Math.min(progress, 9);
+      
+      elements.mainMenu.classList.add('hidden');
+      elements.gameScreen.classList.remove('hidden');
+      
+      // Bölüm bilgileri
+      if (section === 1) {
+        elements.sectionTitle.textContent = '🎯 HARF AVI';
+        elements.sectionDesc.textContent = 'Düşen harflere klavyeden bas!';
+        elements.gameHint.textContent = '💡 İpucu: Ekranda gördüğün harfe klavyeden bas!';
+      } else if (section === 2) {
+        elements.sectionTitle.textContent = '💻 BİLİŞİM KELİMELERİ';
+        elements.sectionDesc.textContent = 'Kelimeleri doğru yaz!';
+        elements.gameHint.textContent = '💡 İpucu: Kelimeyi küçük harflerle yaz ve Enter\'a bas!';
+      } else {
+        elements.sectionTitle.textContent = '✏️ HATA DÜZELTME';
+        elements.sectionDesc.textContent = 'Yanlış yazılmış kelimeleri düzelt!';
+        elements.gameHint.textContent = '💡 İpucu: Backspace ile sil, doğrusunu yaz!';
+      }
+      
+      updateGameUI();
+      startStage();
+    }
+
+    // Oyun UI güncelle
+    function updateGameUI() {
+      elements.currentStage.textContent = (gameState.currentStage + 1) + '/10';
+      elements.currentScore.textContent = gameState.score;
+      elements.currentStars.textContent = '⭐ ' + gameState.starsEarned;
+    }
+
+    // Aşama başlat
+    function startStage() {
+      gameState.gameActive = true;
+      
+      // Tüm alanları gizle
+      elements.letterHuntArea.classList.add('hidden');
+      elements.wordTypingArea.classList.add('hidden');
+      elements.errorFixArea.classList.add('hidden');
+      
+      if (gameState.currentSection === 1) {
+        startLetterHunt();
+      } else if (gameState.currentSection === 2) {
+        startWordTyping();
+      } else {
+        startErrorFix();
+      }
+    }
+
+    // ===== BÖLÜM 1: HARF AVI =====
+    function startLetterHunt() {
+      elements.letterHuntArea.classList.remove('hidden');
+      elements.letterHuntArea.innerHTML = '';
+      gameState.fallingLetters = [];
+      
+      const letterCount = 3 + gameState.currentStage; // 3-12 harf
+      const speed = 8000 - (gameState.currentStage * 500); // Hızlanıyor
+      
+      for (let i = 0; i < letterCount; i++) {
+        setTimeout(() => {
+          if (gameState.gameActive) {
+            spawnLetter(speed);
+          }
+        }, i * 1500);
+      }
+      
+      // Tuş dinleyici
+      document.addEventListener('keydown', handleLetterKey);
+      
+      // Aşama kontrolü
+      setTimeout(() => {
+        if (gameState.gameActive) {
+          completeStage();
+        }
+      }, letterCount * 1500 + speed);
+    }
+
+    function spawnLetter(duration) {
+      const letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+      const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      
+      const el = document.createElement('div');
+      el.className = 'falling-letter letter-bubble rounded-full w-16 h-16 flex items-center justify-center text-3xl cursor-pointer';
+      el.style.borderColor = color;
+      el.style.color = color;
+      el.style.left = Math.random() * (elements.letterHuntArea.offsetWidth - 64) + 'px';
+      el.style.animationDuration = duration + 'ms';
+      el.textContent = letter;
+      el.dataset.letter = letter;
+      
+      elements.letterHuntArea.appendChild(el);
+      gameState.fallingLetters.push({ el, letter });
+      
+      // Harf kaybolunca kaldır
+      el.addEventListener('animationend', () => {
+        const idx = gameState.fallingLetters.findIndex(f => f.el === el);
+        if (idx > -1) {
+          gameState.fallingLetters.splice(idx, 1);
+          el.remove();
+        }
+      });
+    }
+
+    function handleLetterKey(e) {
+      if (!gameState.gameActive || gameState.currentSection !== 1) return;
+      
+      const key = e.key.toUpperCase();
+      const idx = gameState.fallingLetters.findIndex(f => f.letter === key);
+      
+      if (idx > -1) {
+        const item = gameState.fallingLetters[idx];
+        item.el.classList.add('sparkle');
+        item.el.style.background = 'linear-gradient(135deg, #22c55e, #10b981)';
+        item.el.style.color = 'white';
+        
+        setTimeout(() => {
+          item.el.remove();
+        }, 300);
+        
+        gameState.fallingLetters.splice(idx, 1);
+        gameState.score += 10;
+        updateGameUI();
+        showFloatingText('+10', '#22c55e');
+      } else {
+        gameState.score = Math.max(0, gameState.score - 5);
+        updateGameUI();
+        showFloatingText('-5', '#ef4444');
+      }
+    }
+
+    // ===== BÖLÜM 2: KELİME YAZMA =====
+    function startWordTyping() {
+      elements.wordTypingArea.classList.remove('hidden');
+      elements.wordInput.value = '';
+      elements.wordFeedback.textContent = '';
+      elements.wordInput.focus();
+      
+      // Rastgele kelime seç
+      gameState.currentWord = WORDS[gameState.currentStage % WORDS.length];
+      elements.targetWord.textContent = gameState.currentWord.toUpperCase();
+      elements.targetWord.classList.add('slide-up');
+      
+      setTimeout(() => {
+        elements.targetWord.classList.remove('slide-up');
+      }, 400);
+    }
+
+    elements.wordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && gameState.gameActive && gameState.currentSection === 2) {
+        e.preventDefault();
+        checkWord();
+      }
+    });
+
+    function checkWord() {
+      const input = elements.wordInput.value.toLowerCase().trim();
+      
+      if (input === gameState.currentWord) {
+        elements.wordFeedback.textContent = '✅ Doğru!';
+        elements.wordFeedback.className = 'mt-6 text-2xl font-bold text-green-500 bounce-in';
+        gameState.score += 20;
+        updateGameUI();
+        showFloatingText('+20', '#22c55e');
+        
+        setTimeout(() => {
+          completeStage();
+        }, 1000);
+      } else {
+        elements.wordFeedback.textContent = '❌ Tekrar dene!';
+        elements.wordFeedback.className = 'mt-6 text-2xl font-bold text-red-500 shake';
+        elements.wordInput.value = '';
+        elements.wordInput.focus();
+      }
+    }
+
+    // ===== BÖLÜM 3: HATA DÜZELTME =====
+    function startErrorFix() {
+      elements.errorFixArea.classList.remove('hidden');
+      elements.fixInput.value = '';
+      elements.fixFeedback.textContent = '';
+      elements.fixInput.focus();
+      
+      // Hatalı kelime/ifade seç
+      gameState.currentPhrase = PHRASES[gameState.currentStage % PHRASES.length];
+      elements.wrongWord.textContent = gameState.currentPhrase.wrong;
+      elements.correctHint.textContent = gameState.currentPhrase.correct;
+    }
+
+    elements.fixInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && gameState.gameActive && gameState.currentSection === 3) {
+        e.preventDefault();
+        checkFix();
+      }
+    });
+
+    function checkFix() {
+      const input = elements.fixInput.value.toLowerCase().trim();
+      
+      if (input === gameState.currentPhrase.correct) {
+        elements.fixFeedback.textContent = '✅ Mükemmel!';
+        elements.fixFeedback.className = 'mt-6 text-2xl font-bold text-green-500 bounce-in';
+        gameState.score += 25;
+        updateGameUI();
+        showFloatingText('+25', '#22c55e');
+        
+        setTimeout(() => {
+          completeStage();
+        }, 1000);
+      } else {
+        elements.fixFeedback.textContent = '❌ Biraz daha dikkatli!';
+        elements.fixFeedback.className = 'mt-6 text-2xl font-bold text-red-500 shake';
+      }
+    }
+
+    // Aşama tamamla
+    async function completeStage() {
+      gameState.gameActive = false;
+      document.removeEventListener('keydown', handleLetterKey);
+      
+      // Yıldız hesapla
+      const stageStars = gameState.score >= 50 ? 3 : gameState.score >= 30 ? 2 : 1;
+      gameState.starsEarned += stageStars;
+      gameState.totalStars += stageStars;
+      
+      // İlerleme kaydet
+      if (gameState.currentSection === 1 && gameState.currentStage >= gameState.section1Progress) {
+        gameState.section1Progress = gameState.currentStage + 1;
+      } else if (gameState.currentSection === 2 && gameState.currentStage >= gameState.section2Progress) {
+        gameState.section2Progress = gameState.currentStage + 1;
+      } else if (gameState.currentSection === 3 && gameState.currentStage >= gameState.section3Progress) {
+        gameState.section3Progress = gameState.currentStage + 1;
+      }
+      
+      if (gameState.score > gameState.highScore) {
+        gameState.highScore = gameState.score;
+      }
+      
+      await saveProgress();
+      updateUI();
+      
+      // Bölüm bitti mi?
+      if (gameState.currentStage >= 9) {
+        showCelebration(true);
+      } else {
+        showCelebration(false);
+      }
+    }
+
+    // Kutlama göster
+    function showCelebration(sectionComplete) {
+      elements.celebrationScreen.classList.remove('hidden');
+      createConfetti();
+      
+      if (sectionComplete) {
+        elements.celebrationEmoji.textContent = '🏆';
+        elements.celebrationTitle.textContent = 'BÖLÜM TAMAMLANDI!';
+        elements.celebrationText.textContent = `Harika iş çıkardın! Toplam ${gameState.starsEarned} yıldız kazandın!`;
+        elements.celebrationStars.textContent = '⭐'.repeat(Math.min(gameState.starsEarned, 5));
+        elements.celebrationBtn.textContent = 'Ana Menü';
+        elements.celebrationBtn.onclick = () => {
+          elements.celebrationScreen.classList.add('hidden');
+          exitGame();
+        };
+      } else {
+        elements.celebrationEmoji.textContent = '🎉';
+        elements.celebrationTitle.textContent = 'Aşama Tamamlandı!';
+        elements.celebrationText.textContent = `Puan: ${gameState.score}`;
+        const starCount = gameState.score >= 50 ? 3 : gameState.score >= 30 ? 2 : 1;
+        elements.celebrationStars.textContent = '⭐'.repeat(starCount);
+        elements.celebrationBtn.textContent = 'Sonraki Aşama';
+        elements.celebrationBtn.onclick = () => {
+          elements.celebrationScreen.classList.add('hidden');
+          gameState.currentStage++;
+          gameState.score = 0;
+          updateGameUI();
+          startStage();
+        };
+      }
+    }
+
+    // Konfeti efekti
+    function createConfetti() {
+      const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#1dd1a1', '#5f27cd'];
+      
+      for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + '%';
+        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.width = Math.random() * 10 + 5 + 'px';
+        confetti.style.height = Math.random() * 10 + 5 + 'px';
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        confetti.style.animationDelay = Math.random() * 2 + 's';
+        document.body.appendChild(confetti);
+        
+        setTimeout(() => confetti.remove(), 4000);
+      }
+    }
+
+    // Yüzen metin efekti
+    function showFloatingText(text, color) {
+      const el = document.createElement('div');
+      el.className = 'fixed text-3xl font-black pointer-events-none';
+      el.style.color = color;
+      el.style.left = '50%';
+      el.style.top = '50%';
+      el.style.transform = 'translate(-50%, -50%)';
+      el.style.zIndex = '100';
+      el.style.animation = 'float 1s ease-out forwards';
+      el.textContent = text;
+      document.body.appendChild(el);
+      
+      setTimeout(() => el.remove(), 1000);
+    }
+
+    // Oyundan çık
+    function exitGame() {
+      gameState.gameActive = false;
+      document.removeEventListener('keydown', handleLetterKey);
+      
+      if (gameState.animationFrame) {
+        cancelAnimationFrame(gameState.animationFrame);
+      }
+      
+      elements.gameScreen.classList.add('hidden');
+      elements.mainMenu.classList.remove('hidden');
+    }
+
+    // Element SDK
+    async function initElementSdk() {
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            const title = config.game_title || defaultConfig.game_title;
+            const welcome = config.welcome_message || defaultConfig.welcome_message;
+            const fontFamily = config.font_family || defaultConfig.font_family;
+            const fontSize = config.font_size || defaultConfig.font_size;
+            const primaryColor = config.primary_color || defaultConfig.primary_color;
+            const textColor = config.text_color || defaultConfig.text_color;
+            
+            elements.gameTitle.innerHTML = '🎮 ' + title + ' 🎮';
+            elements.welcomeText.textContent = welcome;
+            
+            document.body.style.fontFamily = fontFamily + ', sans-serif';
+            document.body.style.fontSize = fontSize + 'px';
+            
+            document.querySelectorAll('.text-purple-700').forEach(el => {
+              el.style.color = textColor;
+            });
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.primary_color || defaultConfig.primary_color,
+                set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+              },
+              {
+                get: () => config.secondary_color || defaultConfig.secondary_color,
+                set: (v) => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }
+              },
+              {
+                get: () => config.accent_color || defaultConfig.accent_color,
+                set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+              },
+              {
+                get: () => config.bg_color || defaultConfig.bg_color,
+                set: (v) => { config.bg_color = v; window.elementSdk.setConfig({ bg_color: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => config.font_family || defaultConfig.font_family,
+              set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+            },
+            fontSizeable: {
+              get: () => config.font_size || defaultConfig.font_size,
+              set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+            }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ['game_title', config.game_title || defaultConfig.game_title],
+            ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+          ])
+        });
+      }
+    }
+
+    // Başlat
+    async function init() {
+      await initElementSdk();
+      
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Data SDK başlatılamadı');
+        }
+      }
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d9be497a7fa5153',t:'MTc3MzA3ODMyMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
